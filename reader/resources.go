@@ -279,25 +279,32 @@ func (r resolver) resolveToUnicode(obj model.Object) (*model.UnicodeCMap, error)
 	// keep track of the ref to avoid loops
 	ref, _ := obj.(model.ObjIndirectRef)
 	stream, ok, err := r.resolveStream(obj)
-	if err != nil {
+	if err != nil || !ok {
 		return nil, err
-	}
-	if !ok {
-		return nil, nil
 	}
 	dict, _ := r.resolve(obj).(model.ObjStream)
 	var out model.UnicodeCMap
 	out.Stream = stream
-	if kidRef, isRef := dict.Args["UseCMap"].(model.ObjIndirectRef); isRef && kidRef == ref {
+
+	useCMap := dict.Args["UseCMap"]
+	if useCMap == nil {
+		// no inherited CMap : the stream is self-contained
+		return &out, nil
+	}
+	if kidRef, isRef := useCMap.(model.ObjIndirectRef); isRef && kidRef == ref {
 		// invalid loop, return early
 		return &out, nil
-	} else if name, ok := r.resolveName(dict.Args["UseCMap"]); ok {
+	}
+	if name, ok := r.resolveName(useCMap); ok {
 		out.UseCMap = model.UnicodeCMapBasePredefined(name)
-	} else { // try another stream (maybe nil)
-		u, err := r.resolveToUnicode(dict.Args["UseCMap"])
-		if err != nil || u == nil {
-			return nil, err
-		}
+		return &out, nil
+	}
+	// try another stream
+	u, err := r.resolveToUnicode(useCMap)
+	if err != nil {
+		return nil, err
+	}
+	if u != nil {
 		out.UseCMap = *u
 	}
 	return &out, nil
