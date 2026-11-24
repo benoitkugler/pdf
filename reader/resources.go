@@ -328,7 +328,7 @@ func (r resolver) resolveFontMetrics(font model.ObjDict) (firstChar byte, widths
 		widths[i] = int(wf)
 	}
 	// be careful to byte overflow when LastChar = 255 and FirstChar = 0
-	if exp := int(lastChar) - int(firstChar) + 1; widths != nil && exp != len(widths) {
+	if exp := int(lastChar) - int(firstChar) + 1; exp != len(widths) {
 		log.Printf("invalid length for font Widths array: expected %d, got %d", exp, len(widths))
 	}
 
