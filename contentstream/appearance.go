@@ -313,10 +313,16 @@ func (ap *GraphicStream) addXobject(xobj model.XObject) model.Name {
 // with the given dimentions.
 // See `RenderingDims` for several ways of specifying image dimentions.
 func (ap *GraphicStream) AddXObjectDims(obj model.XObject, x, y, width, height Fl) {
+	ap.AddXObjectMat(obj, model.Matrix{width, 0, 0, height, x, y})
+}
+
+// AddXObjectDims puts an image or an XObjectForm in the current page with the given
+// transform matrix.
+func (ap *GraphicStream) AddXObjectMat(obj model.XObject, mat model.Matrix) {
 	xObjectName := ap.addXobject(obj)
 	ap.Ops(
 		OpSave{},
-		OpConcat{Matrix: model.Matrix{width, 0, 0, height, x, y}},
+		OpConcat{Matrix: mat},
 		OpXObject{XObject: xObjectName},
 		OpRestore{},
 	)
